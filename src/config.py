@@ -26,8 +26,8 @@ class MarketConfig:
 class TrainingConfig:
     """Neural hedger training hyperparameters."""
 
-    n_paths: int = 20_000   # Paths per epoch
-    n_epochs: int = 200     # Training epochs
+    n_paths: int = 10_000   # Paths per epoch (reduce if low on RAM)
+    n_epochs: int = 100     # Training epochs
     lr: float = 1e-3        # Learning rate
     hidden_dim: int = 64    # Hidden layer size
     n_layers: int = 4       # Number of hidden layers
