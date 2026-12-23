@@ -11,10 +11,13 @@ Key design decisions:
     a second-order gradient chain through the delta sequence.
   - Loss is CVaR implemented via torch.sort (sub-gradient differentiable).
   - Each epoch uses fresh GBM paths (seed = config.seed + epoch).
+  - Memory is managed explicitly for CPU training: intermediate tensors are
+    deleted each epoch and Python GC is triggered to avoid accumulation.
 """
 
 from __future__ import annotations
 
+import gc
 import math
 from typing import TYPE_CHECKING
 
@@ -173,6 +176,13 @@ def train(
     loss_history: list[float] = []
 
     for epoch in range(config.n_epochs):
+        # --- Explicit memory cleanup at start of each epoch ---
+        # On CPU, PyTorch does not release intermediate tensor memory
+        # automatically; we help it by clearing variables and running GC.
+        if epoch > 0:
+            del paths_np, paths_t, pnl, loss
+            gc.collect()
+
         paths_np = gbm.sample_paths(
             n_paths=config.n_paths,
             n_steps=market_config.n_steps,
