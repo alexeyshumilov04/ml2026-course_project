@@ -4,11 +4,11 @@
 
 Сравнить классическое дельта-хеджирование по Блэку-Шоулзу с нейросетевым подходом к хеджированию европейского колл-опциона при наличии пропорциональных транзакционных издержек.
 
-Нейросеть обучается минимизировать **CVaR** (Conditional Value at Risk) терминального P&L хеджа на симулированных GBM-траекториях — это обучение с учителем (end-to-end supervised minimization), не требующее RL.
+Нейросеть обучается минимизировать **CVaR** (Conditional Value at Risk) терминального P&L хеджа на симулированных GBM-траекториях — это end-to-end оптимизация дифференцируемого P&L (warm start по BS-дельте + CVaR-дообучение), не требующая RL.
 
 ## 2. Гипотезы для защиты
 
-1. **H1 (подтверждаемая):** При нулевых транзакционных издержках нейросетевой хеджер восстанавливает дельту Блэка-Шоулза (MAD < 0.05). Это обязательный sanity check — если сеть не решает простую задачу, ей нельзя доверять в сложной.
+1. **H1 (подтверждаемая):** При нулевых транзакционных издержках нейросетевой хеджер работоспособен: дельта на реальных траекториях близка к BS-дельте (MAD < 0.05), а CVaR терминального P&L не хуже классического более чем на 0.05. Это обязательный sanity check — если сеть не решает простую задачу, ей нельзя доверять в сложной.
 2. **H2 (подтверждаемая):** При ненулевых транзакционных издержках нейросетевой хеджер достигает более низкого хвостового риска (CVaR), чем классический BS-дельта хеджер при тех же издержках. Нейросеть учится торговать реже/меньше, жертвуя точностью хеджа ради снижения издержек — а формула BS дельты не адаптируется.
 
 ## 3. Структура папок и файлов
@@ -33,9 +33,17 @@ deep-hedging-course/
 │   ├── 01_validate_gbm.ipynb          # Проверка моментов GBM (гистограмма + траектории)
 │   ├── 02_classical_delta.ipynb       # Классический BS-хедж: P&L при 0 и 5 bps
 │   ├── 03_neural_sanity.ipynb         # GATE-test: нейросеть при нулевых издержках
-│   ├── 04_neural_with_costs.ipynb     # Нейросеть при издержках 5-10 bps
+│   ├── 04_neural_with_costs.ipynb     # Нейросеть при 5 bps
 │   ├── 05_cost_frontier.ipynb         # Sweep 0-50 bps → главный график (CVaR vs E[cost])
-│   └── 06_summary.ipynb               # Сводный ноутбук с выводами для защиты
+│   ├── 06_summary.ipynb               # Сводный ноутбук с выводами для защиты
+│   └── results/                      # Сохранённые метрики (JSON/CSV)
+│
+├── tests/                            # Unit-тесты (unittest)
+│   ├── test_market.py
+│   ├── test_black_scholes.py
+│   ├── test_hedger.py
+│   ├── test_risk_measures.py
+│   └── test_neural_hedger.py
 │
 ├── plots/                             # Сгенерированные PNG (в .gitignore)
 │   └── .gitkeep
@@ -49,7 +57,8 @@ deep-hedging-course/
 
 ### `src/config.py` — единый источник конфигурации
 - `MarketConfig`: `s0=100.0`, `mu=0.05`, `r=0.02`, `sigma=0.20`, `T=0.5`, `n_steps=50`, `k=100.0`
-- `TrainingConfig`: `n_paths=20000`, `n_epochs=200`, `lr=1e-3`, `hidden_dim=64`, `n_layers=4`, `seed=42`, `cost_rate=0.0`, `alpha=0.95`
+- `TrainingConfig`: `n_paths=10000`, `n_epochs=40` (CVaR-дообучение), `lr=1e-4`, `hidden_dim=64`, `n_layers=4`, `seed=42`, `cost_rate=0.0`, `alpha=0.95`
+- Warm start: `pretrain_epochs=10`, `pretrain_paths=20000`, `pretrain_batch_size=8192`, `pretrain_lr=1e-3`
 - Frozen dataclass'ы — гарантия неизменности
 
 ### `src/market.py` — симуляция данных
@@ -66,6 +75,7 @@ deep-hedging-course/
 - `classical_delta_pnl(...)` — обёртка с `bs.call_delta`
 - Учёт издержек: `cost = |Δdelta| * S_t * cost_rate`
 - Cash-account с непрерывной капитализацией
+- `return_costs=True` возвращает фактические издержки, приведённые к $T$
 
 ### `src/risk_measures.py` — метрики риска
 - `cvar(pnl, alpha=0.95)` — среднее худших (1-alpha)% исходов
@@ -78,9 +88,12 @@ deep-hedging-course/
 
 ### `src/train.py` — обучение
 - `train(config, market_config, model, optimizer) → (model, loss_history)`
-- Дифференцируемый P&L на torch-тензорах
+- Два этапа: warm-start (MSE к BS-дельте) → CVaR-дообучение
+- Дифференцируемый P&L на torch-тензорах (совпадает с NumPy-движком)
 - Функция потерь: `torch_cvar(pnl, alpha)` через `torch.sort`
 - Каждая эпоха — свежие GBM-траектории
+- `collect_deltas(...)` — on-policy сравнение дельт на реальных путях
+- `return_costs=True` в `compute_pnl` — фактические издержки по пути
 
 ## 5. Содержание ноутбуков
 

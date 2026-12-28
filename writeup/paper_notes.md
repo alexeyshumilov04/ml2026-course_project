@@ -16,13 +16,13 @@ Traditional hedging theory assumes:
 
 In reality: markets are incomplete, trading is discrete, costs exist, and models are misspecified.
 
-### 2. Deep Hedging as Reinforcement Learning
+### 2. Deep Hedging as Sequential Optimisation
 
 The paper frames hedging as a **sequential decision-making problem** under uncertainty:
 
 1. **State:** $X_t$ — all available market information at time $t$
 2. **Action:** $\delta_t$ — hedge position to hold
-3. **Reward:** $-\text{PnL}$ after transaction costs
+3. **Terminal payoff:** $-\text{PnL}$ after transaction costs
 4. **Policy:** $\pi: X_t \mapsto \delta_t$ — neural network
 
 The objective: minimize a **risk measure** of the terminal P&L:
@@ -30,6 +30,12 @@ The objective: minimize a **risk measure** of the terminal P&L:
 $$\min_{\pi} \rho(-P\&L(\pi))$$
 
 where $\rho$ is a convex risk measure (typically CVaR or entropic risk).
+
+This is an optimisation problem over trading strategies solved end-to-end
+with simulated paths. It is often called "reinforcement learning" in a broad
+sense, but it is **not** model-free RL in the Q-learning / policy-gradient
+sense: the market simulator is known and differentiable, and the entire
+strategy is trained by minimising a risk functional directly.
 
 ### 3. Key Contributions
 
@@ -62,13 +68,13 @@ The paper uses:
 | Market model | GBM, Heston, rough volatility | GBM only |
 | Risk measure | Entropic risk, CVaR | CVaR (95%) |
 | Transaction costs | Yes | Yes |
-| Training | Reinforcement learning | Supervised (differentiable P&L) |
+| Training | End-to-end optimisation over simulated paths | End-to-end optimisation over simulated paths (differentiable P&L; not RL) |
 | Assets | Multi-asset | Single asset (1D) |
 | Real data | Calibrated to SPX options | Simulated only |
 
 ### Simplifications Made
 
-1. **Feedforward instead of LSTM.** We use handcrafted features (S_t/S_0, tau_t, prev_delta) that capture the Markovian state. This works well for European options under GBM where the optimal strategy is indeed a function of (S_t, t).
+1. **Feedforward instead of LSTM.** We use handcrafted features (S_t/S_0, tau_t, prev_delta) that capture the Markovian state. For a European option under GBM the optimal frictionless hedge is indeed a function of (S_t, t); the previous hedge ratio is added so that the policy can also depend on the current position when costs are present.
 
 2. **GBM only.** Under GBM, Black-Scholes is the true optimal hedger (in the absence of costs). Our neural hedger's advantage comes from adapting to transaction costs, not from model misspecification.
 

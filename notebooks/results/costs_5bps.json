@@ -1,0 +1,13 @@
+{
+  "cost_bps": 5,
+  "cvar_neural": -1.623044183868134,
+  "cvar_classical": -1.8276944862553979,
+  "mean_pnl_neural": -0.18118685483932495,
+  "mean_pnl_classical": -0.1769864913458349,
+  "std_pnl_neural": 0.8071233630180359,
+  "std_pnl_classical": 0.6988469688488628,
+  "mean_cost_neural": 0.1609480381011963,
+  "mean_cost_classical": 0.16713717458976127,
+  "n_eval_paths": 10000,
+  "eval_seed": 9999
+}

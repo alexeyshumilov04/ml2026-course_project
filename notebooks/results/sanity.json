@@ -1,0 +1,14 @@
+{
+  "mad_on_policy": 0.023706937177573224,
+  "delta_gate": true,
+  "cvar_neural": -1.4481028774520615,
+  "cvar_classical": -1.5721463701664118,
+  "pnl_gate": true,
+  "gate_passed": true,
+  "mean_pnl_neural": -0.00365526438690722,
+  "mean_pnl_classical": -0.004179492354807681,
+  "std_pnl_neural": 0.8134247064590454,
+  "std_pnl_classical": 0.6834243558276701,
+  "n_eval_paths": 20000,
+  "eval_seed": 20042
+}

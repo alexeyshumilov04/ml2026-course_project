@@ -72,13 +72,19 @@ class GBM:
 
     def log_return_mean(self, T: float) -> float:
         """E[log(S_T / S_0)] under the physical measure."""
+        if T < 0:
+            raise ValueError(f"T must be non-negative, got {T}")
         return (self.mu - 0.5 * self.sigma**2) * T
 
     def log_return_variance(self, T: float) -> float:
         """Var[log(S_T / S_0)]."""
+        if T < 0:
+            raise ValueError(f"T must be non-negative, got {T}")
         return self.sigma**2 * T
 
 
 def time_grid(n_steps: int, T: float) -> np.ndarray:
     """Uniform time grid for `n_steps` periods over [0, T]."""
+    if n_steps <= 0 or T <= 0:
+        raise ValueError("n_steps and T must both be positive")
     return np.linspace(0.0, T, n_steps + 1)
